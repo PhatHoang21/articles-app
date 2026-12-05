@@ -71,16 +71,35 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     async () => ({ status: "ok" }),
   );
 
-  app.get(
+  app.get<{ Querystring: { q?: string } }>(
     "/articles",
     {
       schema: {
         operationId: "listArticles",
-        response: { 200: { type: "array", items: { $ref: "ArticleSummary#" } } },
+        querystring: {
+          type: "object",
+          properties: { q: { type: "string", maxLength: 200 } },
+        },
+        response: {
+          200: { type: "array", items: { $ref: "ArticleSummary#" } },
+          400: { $ref: "Error#" },
+        },
       },
     },
-    async () =>
-      db.prepare(`SELECT ${SUMMARY_COLUMNS} FROM articles ORDER BY created_at DESC, id DESC`).all(),
+    async (req) => {
+      const q = (req.query.q ?? "").trim();
+      if (!q) {
+        return db
+          .prepare(`SELECT ${SUMMARY_COLUMNS} FROM articles ORDER BY created_at DESC, id DESC`)
+          .all();
+      }
+      const pattern = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+      return db
+        .prepare(
+          `SELECT ${SUMMARY_COLUMNS} FROM articles WHERE title LIKE ? ESCAPE '\\' ORDER BY created_at DESC, id DESC`,
+        )
+        .all(pattern);
+    },
   );
 
   app.get<{ Params: { id: number } }>(
