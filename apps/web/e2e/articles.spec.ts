@@ -27,6 +27,19 @@ test("clicking an article opens its detail page", async ({ page }) => {
   );
 });
 
+test("each article shows its created date under the title", async ({ page }) => {
+  await page.goto("/");
+  const items = page.getByTestId("article-item");
+  const count = await items.count();
+  expect(count).toBeGreaterThan(0);
+  await expect(page.getByTestId("article-date")).toHaveCount(count);
+  const item = items.filter({ hasText: "Writing end-to-end tests" });
+  await expect(item.getByTestId("article-date")).toHaveText("15 Nov 2026");
+  const linkBox = await item.getByTestId("article-link").boundingBox();
+  const dateBox = await item.getByTestId("article-date").boundingBox();
+  expect(dateBox?.y ?? 0).toBeGreaterThan(linkBox?.y ?? 0);
+});
+
 test("unknown article id shows 404", async ({ page }) => {
   const res = await page.goto("/articles/999999");
   expect(res?.status()).toBe(404);
