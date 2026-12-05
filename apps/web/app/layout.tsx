@@ -19,6 +19,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </a>
         </header>
         {children}
+        <footer data-testid="footer" style={{ marginTop: "3rem", color: "#888", fontSize: "0.85rem" }}>
+          articles-app · sample app for the AI-agent PoC
+        </footer>
       </body>
     </html>
   );
