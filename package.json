@@ -1,0 +1,22 @@
+{
+  "name": "articles-app",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.14.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "build": "pnpm -r build",
+    "openapi": "pnpm --filter @articles/api openapi && pnpm --filter @articles/contract generate",
+    "e2e": "pnpm --filter @articles/web e2e"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "typescript": "~5.9.3"
+  }
+}
