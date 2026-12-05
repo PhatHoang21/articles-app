@@ -3,4 +3,10 @@ node_modules/
 !.env.example
 data/
 dist/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+test-results/
+playwright-report/
+junit*.xml
 .DS_Store

@@ -1,0 +1,6 @@
+INSERT INTO articles (title, summary, body, created_at) VALUES
+  ('Getting started with SQLite', 'A tiny database that lives in a file.', 'SQLite is a self-contained SQL database engine. It stores the whole database in a single file, which makes it a good fit for small apps and tests.', '2026-11-01T09:00:00.000Z'),
+  ('Why server-side rendering', 'Render HTML on the server, ship less JavaScript.', 'Server-side rendering sends ready-to-read HTML to the browser. Pages appear quickly and work even before any client script runs.', '2026-11-08T09:00:00.000Z'),
+  ('Writing end-to-end tests', 'Test the app the way a user sees it.', 'End-to-end tests drive a real browser against a running app. Stable selectors such as data-testid keep them from breaking on cosmetic changes.', '2026-11-15T09:00:00.000Z'),
+  ('Deploying by commit SHA', 'Every release is a commit you can name.', 'Deploying an exact commit SHA makes releases reproducible. Each release gets its own folder and a symlink points at the live one.', '2026-11-22T09:00:00.000Z'),
+  ('Keeping APIs honest with OpenAPI', 'One schema, shared by server and client.', 'An OpenAPI document generated from route schemas lets the web app import types that always match what the API returns.', '2026-11-29T09:00:00.000Z');
