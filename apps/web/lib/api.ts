@@ -2,8 +2,10 @@ import type { Article, ArticleSummary } from "@articles/contract";
 
 const API_URL = process.env.API_URL ?? "http://127.0.0.1:4000";
 
-export async function listArticles(): Promise<ArticleSummary[]> {
-  const res = await fetch(`${API_URL}/articles`, { cache: "no-store" });
+export async function listArticles(q?: string): Promise<ArticleSummary[]> {
+  const query = q ? new URLSearchParams({ q }).toString() : "";
+  const url = query ? `${API_URL}/articles?${query}` : `${API_URL}/articles`;
+  const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) throw new Error(`GET /articles failed: ${res.status}`);
   return (await res.json()) as ArticleSummary[];
 }

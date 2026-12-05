@@ -27,6 +27,23 @@ test("clicking an article opens its detail page", async ({ page }) => {
   );
 });
 
+test("searching by title filters the list", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("search-input").fill("sqlite");
+  await page.getByTestId("search-submit").click();
+  await expect(page).toHaveURL(/\?q=sqlite$/);
+  await expect(page.getByTestId("article-item")).toHaveCount(1);
+  await expect(page.getByTestId("article-link")).toHaveText("Getting started with SQLite");
+  await expect(page.getByTestId("search-input")).toHaveValue("sqlite");
+  await expect(page.getByTestId("no-results")).toHaveCount(0);
+});
+
+test("search with no match shows the empty state", async ({ page }) => {
+  await page.goto("/?q=zzzz-no-such-title");
+  await expect(page.getByTestId("no-results")).toHaveText("No articles found.");
+  await expect(page.getByTestId("article-item")).toHaveCount(0);
+});
+
 test("unknown article id shows 404", async ({ page }) => {
   const res = await page.goto("/articles/999999");
   expect(res?.status()).toBe(404);
