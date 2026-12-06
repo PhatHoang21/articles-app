@@ -44,6 +44,9 @@ export default async function HomePage({
           </button>
         </form>
       </search>
+      <p data-testid="article-count" style={{ margin: "0 0 0.5rem", color: "#555" }}>
+        {articles.length} {articles.length === 1 ? "article" : "articles"}
+      </p>
       {articles.length === 0 && <p data-testid="no-results">No articles found.</p>}
       <ul data-testid="article-list" style={{ listStyle: "none", padding: 0 }}>
         {articles.map((a) => (

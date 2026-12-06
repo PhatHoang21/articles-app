@@ -99,6 +99,28 @@ test("sort keeps the search term", async ({ page }) => {
   ]);
 });
 
+test("article count shows 5 articles above the list", async ({ page }) => {
+  await page.goto("/");
+  const count = page.getByTestId("article-count");
+  await expect(count).toHaveText("5 articles");
+  const countBox = await count.boundingBox();
+  const listBox = await page.getByTestId("article-list").boundingBox();
+  if (!countBox || !listBox) throw new Error("count or list not rendered");
+  expect(countBox.y + countBox.height).toBeLessThanOrEqual(listBox.y);
+});
+
+test("article count is singular for one search result", async ({ page }) => {
+  await page.goto("/?q=sqlite");
+  await expect(page.getByTestId("article-item")).toHaveCount(1);
+  await expect(page.getByTestId("article-count")).toHaveText("1 article");
+});
+
+test("article count is 0 with the empty state when nothing matches", async ({ page }) => {
+  await page.goto("/?q=zzzz-no-such-title");
+  await expect(page.getByTestId("article-count")).toHaveText("0 articles");
+  await expect(page.getByTestId("no-results")).toHaveText("No articles found.");
+});
+
 test("unknown article id shows 404", async ({ page }) => {
   const res = await page.goto("/articles/999999");
   expect(res?.status()).toBe(404);
