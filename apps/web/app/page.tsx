@@ -54,6 +54,18 @@ export default async function HomePage({
             <Link href={`/articles/${a.id}`} data-testid="article-link">
               {a.title}
             </Link>
+            <time
+              data-testid="article-date"
+              dateTime={a.createdAt}
+              style={{ marginLeft: "0.5rem", fontStyle: "italic", color: "#555" }}
+            >
+              {new Date(a.createdAt).toLocaleDateString("en-US", {
+                timeZone: "UTC",
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+              })}
+            </time>
             <p style={{ margin: "0.25rem 0", color: "#555" }}>{a.summary}</p>
           </li>
         ))}
