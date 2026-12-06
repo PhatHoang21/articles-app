@@ -121,6 +121,60 @@ test("article count is 0 with the empty state when nothing matches", async ({ pa
   await expect(page.getByTestId("no-results")).toHaveText("No articles found.");
 });
 
+const DATE_RE = /^[A-Z][a-z]{2} \d{1,2}, \d{4}$/;
+
+test("AC1 article date appears after the title on the same row", async ({ page }) => {
+  await page.goto("/");
+  const items = page.getByTestId("article-item");
+  const n = await items.count();
+  expect(n).toBe(5);
+  for (let i = 0; i < n; i++) {
+    const link = await items.nth(i).getByTestId("article-link").boundingBox();
+    const date = await items.nth(i).getByTestId("article-date").boundingBox();
+    if (!link || !date) throw new Error("link or date not rendered");
+    expect(date.x).toBeGreaterThanOrEqual(link.x + link.width);
+    expect(Math.abs(date.y + date.height / 2 - (link.y + link.height / 2))).toBeLessThan(
+      link.height,
+    );
+  }
+});
+
+test("AC2 article date is italic and gray", async ({ page }) => {
+  await page.goto("/");
+  const date = page.getByTestId("article-date").first();
+  await expect(date).toHaveCSS("font-style", "italic");
+  await expect(date).toHaveCSS("color", "rgb(85, 85, 85)");
+});
+
+test("AC3 article date is formatted in UTC and matches createdAt", async ({ page }) => {
+  await page.goto("/");
+  const dates = page.getByTestId("article-date");
+  const n = await dates.count();
+  expect(n).toBe(5);
+  for (let i = 0; i < n; i++) {
+    const d = dates.nth(i);
+    const iso = await d.getAttribute("datetime");
+    expect(iso).toBeTruthy();
+    const expected = new Date(iso as string).toLocaleDateString("en-US", {
+      timeZone: "UTC",
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+    await expect(d).toHaveText(expected);
+    await expect(d).toHaveText(DATE_RE);
+  }
+});
+
+test("AC4 article link text stays the title and date is not inside it", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("article-link")).toHaveText([...NEWEST_FIRST]);
+  await expect(page.getByTestId("article-link").first().getByTestId("article-date")).toHaveCount(0);
+  await page.goto("/?q=sqlite");
+  await expect(page.getByTestId("article-count")).toHaveText("1 article");
+  await expect(page.getByTestId("article-date")).toHaveCount(1);
+});
+
 test("unknown article id shows 404", async ({ page }) => {
   const res = await page.goto("/articles/999999");
   expect(res?.status()).toBe(404);
