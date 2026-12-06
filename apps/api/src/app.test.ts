@@ -79,6 +79,55 @@ describe("GET /articles?q", () => {
   });
 });
 
+describe("GET /articles?sort", () => {
+  type Row = { id: number; title: string; createdAt: string };
+  const rows = async (url: string) => (await app.inject({ method: "GET", url })).json() as Row[];
+
+  it("AC1: default order is newest first", async () => {
+    const list = await rows("/articles");
+    const dates = list.map((a) => a.createdAt);
+    expect(dates).toEqual([...dates].sort().reverse());
+    expect(await rows("/articles?sort=created_desc")).toEqual(list);
+  });
+
+  it("AC2: created_asc is oldest first, created_desc newest first", async () => {
+    const asc = (await rows("/articles?sort=created_asc")).map((a) => a.createdAt);
+    expect(asc).toEqual([...asc].sort());
+    const desc = (await rows("/articles?sort=created_desc")).map((a) => a.createdAt);
+    expect(desc).toEqual([...desc].sort().reverse());
+    expect(asc).toEqual([...desc].reverse());
+  });
+
+  it("AC3: title sorts are case-insensitive", async () => {
+    const key = (t: string) => t.toLowerCase();
+    const asc = (await rows("/articles?sort=title_asc")).map((a) => a.title);
+    expect(asc.map(key)).toEqual(asc.map(key).sort());
+    const desc = (await rows("/articles?sort=title_desc")).map((a) => a.title);
+    expect(desc).toEqual([...asc].reverse());
+  });
+
+  it("AC4: invalid sort is 400 and sort combines with q", async () => {
+    const bad = await app.inject({ method: "GET", url: "/articles?sort=bogus" });
+    expect(bad.statusCode).toBe(400);
+    const all = await rows("/articles?sort=title_asc");
+    const filtered = await rows("/articles?q=ing&sort=title_asc");
+    expect(filtered.length).toBeGreaterThan(1);
+    expect(filtered).toEqual(all.filter((a) => a.title.toLowerCase().includes("ing")));
+  });
+
+  it("AC5: sort is documented as an enum query parameter", () => {
+    const spec = app.swagger() as {
+      paths: Record<
+        string,
+        { get: { parameters: Array<{ name: string; in: string; schema: { enum?: string[] } }> } }
+      >;
+    };
+    const p = spec.paths["/articles"]?.get.parameters.find((x) => x.name === "sort");
+    expect(p?.in).toBe("query");
+    expect(p?.schema.enum).toEqual(["created_desc", "created_asc", "title_asc", "title_desc"]);
+  });
+});
+
 describe("GET /articles/:id", () => {
   it("returns one article with body", async () => {
     const res = await app.inject({ method: "GET", url: "/articles/1" });
