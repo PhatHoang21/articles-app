@@ -35,6 +35,14 @@ const error = {
 
 const SUMMARY_COLUMNS = "id, title, summary, created_at AS createdAt";
 
+const ORDER_BY = {
+  created_desc: "created_at DESC, id DESC",
+  created_asc: "created_at ASC, id ASC",
+  title_asc: "title COLLATE NOCASE ASC, id ASC",
+  title_desc: "title COLLATE NOCASE DESC, id DESC",
+} as const;
+type SortKey = keyof typeof ORDER_BY;
+
 export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger: opts.logger ?? false });
   const db: Db = openDb(opts.dbPath);
@@ -71,14 +79,17 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     async () => ({ status: "ok" }),
   );
 
-  app.get<{ Querystring: { q?: string } }>(
+  app.get<{ Querystring: { q?: string; sort?: SortKey } }>(
     "/articles",
     {
       schema: {
         operationId: "listArticles",
         querystring: {
           type: "object",
-          properties: { q: { type: "string", maxLength: 200 } },
+          properties: {
+            q: { type: "string", maxLength: 200 },
+            sort: { type: "string", enum: Object.keys(ORDER_BY), default: "created_desc" },
+          },
         },
         response: {
           200: { type: "array", items: { $ref: "ArticleSummary#" } },
@@ -88,15 +99,14 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     },
     async (req) => {
       const q = (req.query.q ?? "").trim();
+      const orderBy = ORDER_BY[req.query.sort ?? "created_desc"];
       if (!q) {
-        return db
-          .prepare(`SELECT ${SUMMARY_COLUMNS} FROM articles ORDER BY created_at DESC, id DESC`)
-          .all();
+        return db.prepare(`SELECT ${SUMMARY_COLUMNS} FROM articles ORDER BY ${orderBy}`).all();
       }
       const pattern = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
       return db
         .prepare(
-          `SELECT ${SUMMARY_COLUMNS} FROM articles WHERE title LIKE ? ESCAPE '\\' ORDER BY created_at DESC, id DESC`,
+          `SELECT ${SUMMARY_COLUMNS} FROM articles WHERE title LIKE ? ESCAPE '\\' ORDER BY ${orderBy}`,
         )
         .all(pattern);
     },

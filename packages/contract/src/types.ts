@@ -110,6 +110,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
+                sort?: "created_desc" | "created_asc" | "title_asc" | "title_desc";
             };
             header?: never;
             path?: never;

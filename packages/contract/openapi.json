@@ -113,6 +113,21 @@
             "in": "query",
             "name": "q",
             "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "created_desc",
+                "created_asc",
+                "title_asc",
+                "title_desc"
+              ],
+              "default": "created_desc"
+            },
+            "in": "query",
+            "name": "sort",
+            "required": false
           }
         ],
         "responses": {
