@@ -31,7 +31,7 @@ test("searching by title filters the list", async ({ page }) => {
   await page.goto("/");
   await page.getByTestId("search-input").fill("sqlite");
   await page.getByTestId("search-submit").click();
-  await expect(page).toHaveURL(/\?q=sqlite$/);
+  await expect(page).toHaveURL(/\?q=sqlite(&|$)/);
   await expect(page.getByTestId("article-item")).toHaveCount(1);
   await expect(page.getByTestId("article-link")).toHaveText("Getting started with SQLite");
   await expect(page.getByTestId("search-input")).toHaveValue("sqlite");
@@ -42,6 +42,61 @@ test("search with no match shows the empty state", async ({ page }) => {
   await page.goto("/?q=zzzz-no-such-title");
   await expect(page.getByTestId("no-results")).toHaveText("No articles found.");
   await expect(page.getByTestId("article-item")).toHaveCount(0);
+});
+
+const NEWEST_FIRST = [
+  "Keeping APIs honest with OpenAPI",
+  "Deploying by commit SHA",
+  "Writing end-to-end tests",
+  "Why server-side rendering",
+  "Getting started with SQLite",
+];
+
+test("sort dropdown offers four options and defaults to newest first", async ({ page }) => {
+  await page.goto("/");
+  const select = page.getByTestId("sort-select");
+  await expect(select).toHaveValue("created_desc");
+  await expect(select.locator("option")).toHaveText([
+    "Newest first",
+    "Oldest first",
+    "Title A–Z",
+    "Title Z–A",
+  ]);
+  await expect(page.getByTestId("article-link")).toHaveText(NEWEST_FIRST);
+});
+
+test("choosing a sort option reorders the list and persists in the URL", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("sort-select").selectOption("title_asc");
+  await page.getByTestId("search-submit").click();
+  await expect(page).toHaveURL(/sort=title_asc/);
+  await expect(page.getByTestId("article-link")).toHaveText([
+    "Deploying by commit SHA",
+    "Getting started with SQLite",
+    "Keeping APIs honest with OpenAPI",
+    "Why server-side rendering",
+    "Writing end-to-end tests",
+  ]);
+  await page.reload();
+  await expect(page.getByTestId("sort-select")).toHaveValue("title_asc");
+
+  await page.getByTestId("sort-select").selectOption("created_asc");
+  await page.getByTestId("search-submit").click();
+  await expect(page.getByTestId("article-link")).toHaveText([...NEWEST_FIRST].reverse());
+});
+
+test("sort keeps the search term", async ({ page }) => {
+  await page.goto("/?q=with");
+  await page.getByTestId("sort-select").selectOption("title_desc");
+  await page.getByTestId("search-submit").click();
+  await expect(page).toHaveURL(/q=with/);
+  await expect(page).toHaveURL(/sort=title_desc/);
+  await expect(page.getByTestId("search-input")).toHaveValue("with");
+  await expect(page.getByTestId("sort-select")).toHaveValue("title_desc");
+  await expect(page.getByTestId("article-link")).toHaveText([
+    "Keeping APIs honest with OpenAPI",
+    "Getting started with SQLite",
+  ]);
 });
 
 test("unknown article id shows 404", async ({ page }) => {

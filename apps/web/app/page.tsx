@@ -1,16 +1,19 @@
 import Link from "next/link";
-import { listArticles } from "../lib/api";
+import { type ArticleSort, listArticles, SORT_OPTIONS } from "../lib/api";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string | string[] }>;
+  searchParams: Promise<{ q?: string | string[]; sort?: string | string[] }>;
 }) {
-  const { q: rawQ } = await searchParams;
+  const { q: rawQ, sort: rawSort } = await searchParams;
   const q = (Array.isArray(rawQ) ? rawQ[0] : rawQ) ?? "";
-  const articles = await listArticles(q.trim() || undefined);
+  const sortParam = Array.isArray(rawSort) ? rawSort[0] : rawSort;
+  const sort: ArticleSort =
+    SORT_OPTIONS.find((o) => o.value === sortParam)?.value ?? "created_desc";
+  const articles = await listArticles(q.trim() || undefined, sort);
   return (
     <main>
       <h1>Latest articles</h1>
@@ -24,6 +27,18 @@ export default async function HomePage({
             aria-label="Search by title"
             maxLength={200}
           />{" "}
+          <select
+            name="sort"
+            data-testid="sort-select"
+            aria-label="Sort articles"
+            defaultValue={sort}
+          >
+            {SORT_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>{" "}
           <button type="submit" data-testid="search-submit">
             Search
           </button>
